@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control Financiero</title>
+
+  <script src="https://unpkg.com/html5-qrcode" defer></script>
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ing: #16a34a;
+      --gas: #dc2626;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 12px;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; }
+
+    .icon { width: 18px; height: 18px; vertical-align: middle; flex-shrink: 0; }
+    .flex-center { display: flex; align-items: center; gap: 6px; }
+
+    /* Resumen */
+    .resumen {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      padding: 14px 16px;
+      border-radius: 10px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-info span { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+    .card-info h3 { margin: 4px 0 0; font-size: 1.35rem; }
+    .card-icon {
+      padding: 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bg-ing { background: #dcfce7; color: var(--ing); }
+    .bg-gas { background: #fee2e2; color: var(--gas); }
+    .bg-bal { background: #dbeafe; color: var(--primary); }
+    .ingreso { color: var(--ing); }
+    .gasto { color: var(--gas); }
+
+    .box {
+      background: var(--card);
+      padding: 14px;
+      border-radius: 10px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+      margin-bottom: 14px;
+    }
+
+    .box-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin: 0 0 12px 0;
+      color: var(--text);
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .chart-wrapper { position: relative; height: 210px; width: 100%; }
+
+    /* 1. Dropzone personalizado con div e icono */
+    .grid-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .file-dropzone {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 2px dashed #94a3b8;
+      border-radius: 10px;
+      background: #f8fafc;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      min-height: 48px;
+      user-select: none;
+    }
+
+    .file-dropzone:hover, .file-dropzone.has-file {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    .file-dropzone-text {
+      font-size: 0.9rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 260px;
+    }
+
+    input[type="file"] { display: none; }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+
+    button.btn-primary {
+      background: var(--primary);
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      transition: background 0.2s;
+    }
+    button.btn-primary:hover { background: var(--primary-hover); }
+    button.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Filtros y botones dinámicos por cuenta */
+    .filtros {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .cuentas-acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .cuenta-grupo {
+      display: inline-flex;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 6px;
+      gap: 6px;
+    }
+
+    .cuenta-nombre {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      padding: 0 4px;
+      cursor:pointer;
+    }
+
+    .btn-cuenta {
+      width: auto;
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 600;
+    }
+
+    .btn-cuenta:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .btn-cuenta.activo {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Tabla */
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      min-width: 580px;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+    .badge.ingreso { background: #dcfce7; color: var(--ing); }
+    .badge.gasto { background: #fee2e2; color: var(--gas); }
+
+    @media (min-width: 640px) {
+      body { padding: 20px; }
+      .resumen { grid-template-columns: repeat(3, 1fr); }
+      .charts-grid { grid-template-columns: 1fr 1.4fr; }
+      .grid-form { flex-direction: row; align-items: center; }
+      .grid-form .file-dropzone { flex: 1; }
+      .grid-form button.btn-primary { width: auto; min-width: 150px; }
+      .filtros { grid-template-columns: 1fr 2fr; }
+    }
+
+    .cuenta-sel{
+      background: var(--primary);
+      color:white;
+
+    }
+
+    /*tabs tipo ingreso*/
+    .tabs-nav {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .tab-btn {
+      width: auto;
+      padding: 7px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn.activo {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .tab-panel {
+      display: none;
+      flex: 1;
+    }
+
+    .tab-panel.activo {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .manual-campos {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .manual-campos {
+        flex-direction: row;
+        align-items: center;
+      }
+      .manual-campos input,
+      .manual-campos select {
+        flex: 1;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Resumen -->
+    <div class="resumen">
+      <div class="card">
+        <div class="card-info">
+          <span>Ingresos</span>
+          <h3 id="tot-ing" class="ingreso">$0.00</h3>
+        </div>
+        <div class="card-icon bg-ing"><i data-lucide="trending-up" class="icon"></i></div>
+      </div>
+
+      <div class="card">
+        <div class="card-info">
+          <span>Gastos</span>
+          <h3 id="tot-gas" class="gasto">$0.00</h3>
+        </div>
+        <div class="card-icon bg-gas"><i data-lucide="trending-down" class="icon"></i></div>
+      </div>
+
+      <div class="card">
+        <div class="card-info">
+          <span>Balance</span>
+          <h3 id="tot-bal">$0.00</h3>
+        </div>
+        <div class="card-icon bg-bal"><i data-lucide="wallet" class="icon"></i></div>
+      </div>
+    </div>
+
+    <div class="box">
+      <h4 class="box-title flex-center">
+        <i data-lucide="wallet-cards" class="icon"></i> Registrar Movimiento
+      </h4>
+
+      <div class="tabs-nav" role="tablist">
+        <button type="button" id="tab-btn-qr" class="tab-btn activo" role="tab" aria-selected="true" onclick="cambiarTab('qr')">
+          <i data-lucide="qr-code" class="icon"></i> Escaneo QR
+        </button>
+        <button type="button" id="tab-btn-manual" class="tab-btn" role="tab" aria-selected="false" onclick="cambiarTab('manual')">
+          <i data-lucide="pencil-line" class="icon"></i> Ingreso Manual
+        </button>
+      </div>
+
+      <form id="miFormulario" class="grid-form">
+        <!-- Tab 1: Código QR -->
+        <div id="tab-panel-qr" class="tab-panel activo">
+          <div id="dropzone-qr" class="file-dropzone" role="button" tabindex="0">
+            <i data-lucide="camera" class="icon"></i>
+            <span id="dropzone-label" class="file-dropzone-text">Tomar foto o subir imagen QR</span>
+          </div>
+          <input type="file" id="qr-input-file" accept="image/*" capture="environment" multiple>
+        </div>
+
+        <!-- Tab 2: Ingreso Manual -->
+        <div id="tab-panel-manual" class="tab-panel">
+          <div class="manual-campos">
+            <input type="number" id="manual-monto" name="monto" step="0.01" min="0.01" placeholder="Monto (ej. 25.50)">
+            <select id="manual-tipo" name="tipo">
+              <option value="">Tipo de Movimiento</option>
+              <option value="Ingreso">Ingreso</option>
+              <option value="Gasto">Gasto</option>
+            </select>
+            <input id="concepto" type="text" name="concepto" maxlength="100" placeholder="Motivo (Opcional)"/>
+          </div>
+        </div>
+
+        <button type="submit" id="btn-guardar" class="btn-primary">
+          <i data-lucide="save" class="icon"></i> Guardar
+        </button>
+      </form>
+
+      <!-- Barra de progreso dentro de la tarjeta -->
+      <div id="progreso-contenedor" style="display: none; margin-top: 12px;">
+        <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; color: var(--text);">
+          <span id="progreso-texto">Preparando...</span>
+          <span id="progreso-porcentaje">0%</span>
+        </div>
+        <div style="width: 100%; height: 10px; background-color: #e5e7eb; border-radius: 999px; overflow: hidden;">
+          <div id="progreso-barra" style="width: 0%; height: 100%; background-color: #2563eb; transition: width 0.25s ease;"></div>
+        </div>
+      </div>
+
+      <div id="reader" style="display:none;"></div>
+    </div>
+
+
+    <!-- Gráficos -->
+    <div class="charts-grid">
+      <div class="box" style="margin-bottom:0;">
+        <h4 class="box-title flex-center">
+          <i data-lucide="pie-chart" class="icon"></i> Ingresos vs Gastos
+        </h4>
+        <div class="chart-wrapper">
+          <canvas id="chartDona"></canvas>
+        </div>
+      </div>
+
+      <div class="box" style="margin-bottom:0;">
+        <h4 class="box-title flex-center">
+          <i data-lucide="bar-chart-3" class="icon"></i> Monto por Cuenta
+        </h4>
+        <div class="chart-wrapper">
+          <canvas id="chartBarras"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtros y Tabla -->
+    <div class="box">
+      <div class="filtros">
+        <select id="filtro-tipo" onchange="filtrar()">
+          <option value="">Todos los tipos</option>
+          <option value="Gasto">Solo Gastos</option>
+          <option value="Ingreso">Solo Ingresos</option>
+        </select>
+        <select id="filtro-origen" onchange="filtrar()">
+          <option value="">Cuenta que envía</option>
+         
+        </select>
+
+        <input type="text" id="filtro-texto" placeholder="Buscar cuenta, comprobante..." oninput="filtrar()">
+        <div>
+           <label>Cuentas Destino</label>
+          <div id="filtro-cuenta-botones" class="cuentas-acciones"></div>
+
+        </div>
+      </div>
+
+      <!-- 2. Contenedor dinámico de dos botones por cuenta -->
+     
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Monto</th>
+              <th>Tipo</th>
+              <th>De</th>
+              <th>Para</th>
+              <th>Comprobante</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-body">
+            <tr><td colspan="6" style="text-align:center;">Cargando datos...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  
+  <div id="popup-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+  <div id="popup-caja" style="background: #ffffff; border-radius: 10px; max-width: 380px; width: 100%; padding: 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25); border-top: 5px solid #2563eb;">
+    <h3 id="popup-titulo" style="margin: 0 0 8px; font-size: 17px; color: #0f172a;">Aviso</h3>
+    <p id="popup-mensaje" style="margin: 0 0 18px; font-size: 14px; color: #334155; line-height: 1.45;"></p>
+    <div style="text-align: right;">
+      <button type="button" id="popup-cerrar" style="background: #2563eb; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 14px;">
+        Aceptar
+      </button>
+    </div>
+  </div>
+</div>
+  <script>
+    let html5QrCode;
+    let cuentasDestino = [];
+    let movimientos = [];
+    let chartDonaInstance = null;
+    let chartBarrasInstance = null;
+    let cuentasFiltro = [];
+
+    const dropzone = document.getElementById('dropzone-qr');
+    const fileInput = document.getElementById('qr-input-file');
+    const dropzoneLabel = document.getElementById('dropzone-label');
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      if (window.Html5Qrcode) html5QrCode = new Html5Qrcode("reader");
+      inicio();
+    });
+
+    // Activar input file al hacer clic o pulsar Enter/Espacio en el div
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length > 0) {
+        dropzoneLabel.textContent = fileInput.files[0].name;
+        dropzone.classList.add('has-file');
+      } else {
+        dropzoneLabel.textContent = 'Tomar foto o subir imagen QR';
+        dropzone.classList.remove('has-file');
+      }
+    });
+    function mostrarPopup(mensaje, tipo = 'info', alCerrar = null) {
+      const modal = document.getElementById('popup-modal');
+      const caja = document.getElementById('popup-caja');
+      const titulo = document.getElementById('popup-titulo');
+      const texto = document.getElementById('popup-mensaje');
+      const btnCerrar = document.getElementById('popup-cerrar');
+
+      const config = {
+        exito: { titulo: 'Listo', color: '#16a34a' },
+        error: { titulo: 'Atención', color: '#dc2626' },
+        info:  { titulo: 'Aviso', color: '#2563eb' }
+      };
+
+      const estilo = config[tipo] || config.info;
+
+      titulo.textContent = estilo.titulo;
+      texto.textContent = mensaje;
+      caja.style.borderTopColor = estilo.color;
+      btnCerrar.style.backgroundColor = estilo.color;
+
+      modal.style.display = 'flex';
+
+      btnCerrar.onclick = () => {
+        modal.style.display = 'none';
+        if (typeof alCerrar === 'function') {
+          alCerrar();
+        }
+      };
+    }
+
+  let tabActual = 'qr';
+
+function cambiarTab(tab) {
+  tabActual = tab;
+
+  const btnQr = document.getElementById('tab-btn-qr');
+  const btnManual = document.getElementById('tab-btn-manual');
+  const panelQr = document.getElementById('tab-panel-qr');
+  const panelManual = document.getElementById('tab-panel-manual');
+
+  const esQr = tab === 'qr';
+  btnQr.classList.toggle('activo', esQr);
+  btnQr.setAttribute('aria-selected', esQr ? 'true' : 'false');
+  btnManual.classList.toggle('activo', !esQr);
+  btnManual.setAttribute('aria-selected', !esQr ? 'true' : 'false');
+
+  panelQr.classList.toggle('activo', esQr);
+  panelManual.classList.toggle('activo', !esQr);
+}
+
+  document.getElementById('miFormulario').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-guardar');
+    const formulario = this;
+
+    const montoInput = document.getElementById('manual-monto');
+    const tipoInput = document.getElementById('manual-tipo');
+    const concepto = document.getElementById('concepto').value;
+    const valorMonto = montoInput ? parseFloat(montoInput.value) : NaN;
+    const tieneDatosManuales = !isNaN(valorMonto) && valorMonto > 0;
+    const tieneImagenesQR = Boolean(fileInput.files && fileInput.files.length > 0);
+
+    // Si está en el tab manual o ingresó un monto manual válido
+    if (tabActual === 'manual' || tieneDatosManuales) {
+      if (isNaN(valorMonto) || valorMonto <= 0) {
+        mostrarPopup('Ingresa un monto válido mayor a 0 para el registro manual.', 'error');
+        return;
+      }
+
+      const tipoSeleccionado = tipoInput ? tipoInput.value : '';
+      if (!tipoSeleccionado) {
+        mostrarPopup('Selecciona el tipo (Ingreso o Gasto).', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      actualizarProgreso(40, 'Preparando registro manual...');
+      await siguienteFrame();
+
+      const datosManuales = {
+        modo: 'manual',
+        monto: valorMonto,
+        tipo: tipoSeleccionado,
+        concepto: concepto,
+      };
+
+      actualizarProgreso(85, 'Guardando movimiento manual en Google Sheets...');
+
+      google.script.run
+        .withSuccessHandler((mensaje) => {
+          actualizarProgreso(100, '¡Movimiento guardado correctamente!', false);
+          formulario.reset();
+          dropzoneLabel.textContent = 'Tomar foto o subir imagen QR';
+          dropzone.classList.remove('has-file');
+          btn.disabled = false;
+          ocultarProgreso(1200);
+          inicio();
+          mostrarPopup(mensaje, 'exito');
+        })
+        .withFailureHandler((error) => {
+          actualizarProgreso(100, 'Error al guardar los datos.', true);
+          btn.disabled = false;
+          ocultarProgreso(1500);
+          mostrarPopup('Error al guardar en Sheets: ' + error.message, 'error');
+        })
+        .guardarDatos(datosManuales);
+
+      return;
+    }
+
+    // Si no hay datos de ingreso manual, exige al menos una imagen QR
+    if (!tieneImagenesQR) {
+      mostrarPopup('Por favor selecciona o toma una foto del código QR, o ingresa los datos en Ingreso Manual.', 'error');
+      return;
+    }
+
+    const archivos = Array.from(fileInput.files);
+    const codigosQR = [];
+
+    btn.disabled = true;
+    actualizarProgreso(10, 'Iniciando lectura de imágenes QR...');
+    await siguienteFrame();
+
+    for (let i = 0; i < archivos.length; i++) {
+      const imageFile = archivos[i];
+      const basePct = (i / archivos.length) * 70;
+      actualizarProgreso(basePct + 5, `Leyendo QR (${i + 1} de ${archivos.length}): ${imageFile.name}`);
+      await siguienteFrame();
+
+      try {
+        const decodedText = await html5QrCode.scanFile(imageFile, true);
+        //console.log('decodedText:', imageFile.name, decodedText);
+        codigosQR.push(decodedText);
+      } catch (err) {
+        //console.error('Error leyendo QR en:', imageFile.name, err);
+        mostrarPopup('Error leyendo QR en:'+imageFile.name, 'error');
+      
+      }
+
+      const finArchivoPct = ((i + 1) / archivos.length) * 70;
+      actualizarProgreso(finArchivoPct, `Procesadas ${i + 1} de ${archivos.length} imágenes`);
+    }
+
+    if (codigosQR.length === 0) {
+      actualizarProgreso(100, 'No se detectaron códigos QR válidos.', true);
+      btn.disabled = false;
+      ocultarProgreso(1500);
+      mostrarPopup('No se pudo leer ningún código QR en las imágenes seleccionadas. Intenta con otras fotos.', 'error');
+      return;
+    }
+
+    const datos = {
+      modo: 'qr',    
+      codigoQR: codigosQR
+    };
+
+    actualizarProgreso(85, 'Enviando y guardando datos en Google Sheets...');
+
+    google.script.run
+      .withSuccessHandler((mensaje) => {
+        actualizarProgreso(100, '¡Datos guardados correctamente!', false);
+        formulario.reset();
+        dropzoneLabel.textContent = 'Tomar foto o subir imagen QR';
+        dropzone.classList.remove('has-file');
+        btn.disabled = false;
+        ocultarProgreso(1200);
+        inicio();
+        mostrarPopup(mensaje, 'exito');
+      })
+      .withFailureHandler((error) => {
+        actualizarProgreso(100, 'Error al guardar los datos.', true);
+        btn.disabled = false;
+        ocultarProgreso(1500);
+        mostrarPopup('Error al guardar en Sheets: ' + error.message, 'error');
+      })
+      .guardarDatos(datos);
+  });
+
+  
+  function actualizarProgreso(porcentaje, texto, esError = false) {
+    const contenedor = document.getElementById('progreso-contenedor');
+    const barra = document.getElementById('progreso-barra');
+    const textoEl = document.getElementById('progreso-texto');
+    const pctEl = document.getElementById('progreso-porcentaje');
+
+    if (!contenedor || !barra || !textoEl || !pctEl) {
+      console.warn('Faltan elementos de la barra de progreso en el HTML');
+      return;
+    }
+
+    contenedor.style.setProperty('display', 'block', 'important');
+    barra.style.width = `${porcentaje}%`;
+    barra.style.backgroundColor = esError ? '#dc2626' : '#2563eb';
+    pctEl.textContent = `${Math.round(porcentaje)}%`;
+    textoEl.textContent = texto;
+  }
+
+  function ocultarProgreso(demora = 1500) {
+    setTimeout(() => {
+      const contenedor = document.getElementById('progreso-contenedor');
+      const barra = document.getElementById('progreso-barra');
+      if (contenedor) contenedor.style.display = 'none';
+      if (barra) {
+        barra.style.width = '0%';
+        barra.style.backgroundColor = '#2563eb';
+      }
+    }, demora);
+  }
+
+  function siguienteFrame() {
+    return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 30)));
+  }
+
+    function inicio() {
+      google.script.run.withSuccessHandler(cargarCuentas).obtenerCuentas();
+    }
+
+    function cargarCuentas(cuentas) {
+      const contenedorBotones = document.getElementById("filtro-cuenta-botones");
+      contenedorBotones.innerHTML = "";
+      cuentasDestino = [];
+
+      cuentas.forEach(item => {
+        const nombreCuenta = item.cuenta;
+        cuentasDestino.push(nombreCuenta.toLowerCase());
+
+        const grupo = document.createElement("div");
+        grupo.className = "cuenta-grupo";
+
+        const etiqueta = document.createElement("span");
+        etiqueta.className = "cuenta-nombre";
+        etiqueta.textContent = nombreCuenta;
+
+        // Botón 1: agrega la cuenta a cuentasDestino y dispara filtrar()
+        const btnAgregar = document.createElement("button");
+        btnAgregar.type = "button";
+        btnAgregar.className = "btn-cuenta activo";
+        btnAgregar.innerHTML = `<i data-lucide="plus" class="icon" style="width:14px;height:14px;"></i> Incluir`;
+        grupo.onclick = () => {
+          let idx = cuentasFiltro.indexOf(nombreCuenta.toLowerCase());
+          if( idx < 0 ){
+            cuentasFiltro.push(nombreCuenta.toLowerCase());
+            refrescarEstadoBotonesCuenta();
+            grupo.classList.add("cuenta-sel");
+            
+             
+          }
+          else{
+            cuentasFiltro.splice(idx,1);
+            grupo.classList.remove("cuenta-sel");
+          }
+
+          
+          filtrar();
+        };
+
+      
+
+        grupo.appendChild(etiqueta);
+   
+     
+        contenedorBotones.appendChild(grupo);
+      });
+
+      if (window.lucide) lucide.createIcons();
+      refrescarEstadoBotonesCuenta();
+      google.script.run.withSuccessHandler(cargarTabla).obtenerDatos();
+    }
+
+    function refrescarEstadoBotonesCuenta() {
+      const grupos = document.querySelectorAll('.cuenta-grupo');
+      grupos.forEach(grupo => {
+        const cuenta = grupo.querySelector('.cuenta-nombre').textContent;
+        const count = cuentasDestino.filter(c => c === cuenta).length;
+        const botones = grupo.querySelectorAll('.btn-cuenta');
+       
+
+       
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function cargarTabla(datos) {
+      movimientos = datos || [];
+      const select_origen = document.getElementById("filtro-origen");
+      const arr_origen = [];
+      for( let i = 0; i < movimientos.length ; i ++ ){
+        let cuenta = movimientos[i].de.toLowerCase();
+        let idx = arr_origen.indexOf(cuenta);
+        
+        if( arr_origen.indexOf(cuenta) > -1 ) continue;
+        const option = document.createElement("option");
+        option.value = cuenta
+        option.textContent = cuenta;
+        select_origen.appendChild(option);
+        arr_origen.push(cuenta)
+      }
+
+      filtrar();
+
+    }
+
+    function filtrar() {
+      const fTipo = document.getElementById('filtro-tipo').value;
+      const fTexto = document.getElementById('filtro-texto').value.toLowerCase().trim();
+      const fOrigen = document.getElementById('filtro-origen').value;
+
+      const filtrados = movimientos.filter(m => {
+      const tipoActual = m.tipo;
+      if (cuentasFiltro && cuentasFiltro.length > 0 && !cuentasFiltro.includes(m.para.toLowerCase())) {
+          return false;
+      }
+
+        if (fTipo && tipoActual !== fTipo) return false;
+        if (fOrigen && fOrigen !="" && fOrigen !== m.de.toLowerCase()) return false;
+        if (fTexto) {
+          const cadena = `${m.comprobante} ${m.concepto }`.toLowerCase();
+          if (!cadena.includes(fTexto)) return false;
+        }
+
+        return true;
+      });
+      //console.log('filtrados',filtrados);
+      renderizar(filtrados);
+    }
+
+    function renderizar(lista) {
+      console.log('ren',lista);
+      const tbody = document.getElementById('tabla-body');
+      let ing = 0, gas = 0;
+      const totalesPorCuenta = {};
+
+      tbody.innerHTML = lista.map(m => {
+        const monto = parseFloat(m.monto) || 0;
+        const tipo = m.tipo;
+        const claseTipo = m.tipo.toLowerCase();
+        if (claseTipo === 'ingreso') ing += monto;
+        else gas += monto;
+
+        const cuentaClave = m.para || 'Otros';
+        totalesPorCuenta[cuentaClave] = (totalesPorCuenta[cuentaClave] || 0) + monto;
+
+        return `<tr>
+          <td>${m.fecha}</td>
+          <td><strong>$${monto.toFixed(2)}</strong></td>
+          <td><span class="badge ${claseTipo}">${tipo}</span></td>
+          <td>${m.de}</td>
+          <td>${m.para}</td>
+          <td>${m.comprobante}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" style="text-align:center;">Sin registros</td></tr>';
+      const total = ing - gas;
+      document.getElementById('tot-ing').textContent = `$${ing.toFixed(2)}`;
+      document.getElementById('tot-gas').textContent = `$${gas.toFixed(2)}`;
+      document.getElementById('tot-bal').textContent = `$${total.toFixed(2)}`;
+      if( total >= 0 ) {
+        document.getElementById('tot-bal').classList.remove("gasto");
+        document.getElementById('tot-bal').classList.add("ingreso");
+      }
+      else{
+        document.getElementById('tot-bal').classList.remove("ingreso");
+        document.getElementById('tot-bal').classList.add("gasto");
+      }  
+
+      actualizarGraficos(ing, gas, totalesPorCuenta);
+    }
+
+    function actualizarGraficos(ingresos, gastos, totalesPorCuenta) {
+      if (!window.Chart) return;
+
+      const ctxDona = document.getElementById('chartDona').getContext('2d');
+      if (chartDonaInstance) chartDonaInstance.destroy();
+
+      chartDonaInstance = new Chart(ctxDona, {
+        type: 'doughnut',
+        data: {
+          labels: ['Ingresos', 'Gastos'],
+          datasets: [{
+            data: [ingresos, gastos],
+            backgroundColor: ['#16a34a', '#dc2626'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 12 } } }
+          }
+        }
+      });
+
+      const ctxBarras = document.getElementById('chartBarras').getContext('2d');
+      if (chartBarrasInstance) chartBarrasInstance.destroy();
+
+      chartBarrasInstance = new Chart(ctxBarras, {
+        type: 'bar',
+        data: {
+          labels: Object.keys(totalesPorCuenta),
+          datasets: [{
+            label: 'Total ($)',
+            data: Object.values(totalesPorCuenta),
+            backgroundColor: '#2563eb',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
