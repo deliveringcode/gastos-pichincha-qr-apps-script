@@ -7,7 +7,8 @@
 
 Aplicación web ligera desarrollada con **Google Apps Script** que permite registrar gastos personales automáticamente en **Google Sheets** mediante el escaneo o lectura de códigos QR de comprobantes digitales del **Banco Pichincha** (Ecuador).
 
----
+Mira el video:https://youtu.be/1pAKMQMn9Q0
+
 
 ## ✨ Características principales
 
